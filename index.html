@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neural Loom</title>
+  <style>
+    :root {
+      --bg: #060816;
+      --bg-soft: #0b1022;
+      --panel: rgba(13, 18, 39, 0.72);
+      --panel-strong: rgba(16, 22, 46, 0.92);
+      --text: #eef2ff;
+      --muted: #b4bdd9;
+      --line: rgba(153, 176, 255, 0.16);
+      --purple: #9d6bff;
+      --blue: #4ecbff;
+      --green: #62ffbf;
+      --glow: 0 0 40px rgba(90, 169, 255, 0.18);
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+      --max: 1200px;
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(91, 122, 255, 0.18), transparent 28%),
+        radial-gradient(circle at 80% 10%, rgba(98, 255, 191, 0.12), transparent 24%),
+        radial-gradient(circle at 50% 50%, rgba(157, 107, 255, 0.12), transparent 35%),
+        linear-gradient(180deg, #040610 0%, #070b18 40%, #040610 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(circle at center, black 45%, transparent 95%);
+      opacity: 0.5;
+    }
+
+    .container {
+      width: min(calc(100% - 32px), var(--max));
+      margin: 0 auto;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(18px);
+      background: rgba(4, 7, 16, 0.56);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 0;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-size: 0.92rem;
+    }
+
+    .brand-mark {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--green), var(--blue), var(--purple));
+      box-shadow: 0 0 18px rgba(98, 255, 191, 0.55);
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .button,
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      font: inherit;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .button:hover,
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .button-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 22px;
+      color: #051019;
+      background: linear-gradient(135deg, var(--green), var(--blue));
+      box-shadow: 0 10px 30px rgba(78, 203, 255, 0.25);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .button-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 22px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .hero {
+      position: relative;
+      padding: 84px 0 56px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--green);
+      box-shadow: 0 0 12px rgba(98,255,191,0.6);
+    }
+
+    h1 {
+      font-size: clamp(3rem, 7vw, 6rem);
+      line-height: 0.95;
+      margin: 0 0 18px;
+      letter-spacing: -0.05em;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      line-height: 1.3;
+      color: #dbe4ff;
+      margin: 0 0 16px;
+      max-width: 700px;
+    }
+
+    .hero-copy {
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      max-width: 640px;
+      margin: 0 0 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+
+    .hero-notes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .note {
+      padding: 10px 14px;
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.92rem;
+    }
+
+    .visual-panel {
+      position: relative;
+      min-height: 560px;
+      border-radius: 34px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(98,255,191,0.18), transparent 24%),
+        radial-gradient(circle at 70% 30%, rgba(78,203,255,0.16), transparent 22%),
+        radial-gradient(circle at 50% 70%, rgba(157,107,255,0.18), transparent 28%),
+        linear-gradient(180deg, rgba(13, 19, 40, 0.95), rgba(8, 12, 25, 0.95));
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: var(--shadow), var(--glow);
+      overflow: hidden;
+    }
+
+    .visual-panel::before,
+    .visual-panel::after {
+      content: "";
+      position: absolute;
+      inset: auto;
+      border-radius: 999px;
+      filter: blur(18px);
+      opacity: 0.7;
+    }
+
+    .visual-panel::before {
+      width: 240px;
+      height: 240px;
+      top: 20px;
+      right: -30px;
+      background: rgba(157, 107, 255, 0.18);
+    }
+
+    .visual-panel::after {
+      width: 220px;
+      height: 220px;
+      bottom: 20px;
+      left: -20px;
+      background: rgba(78, 203, 255, 0.16);
+    }
+
+    .orb {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: 220px;
+      height: 220px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,0.95), rgba(98,255,191,0.34) 18%, rgba(78,203,255,0.16) 36%, rgba(157,107,255,0.08) 54%, transparent 68%),
+        linear-gradient(135deg, rgba(98,255,191,0.08), rgba(157,107,255,0.08));
+      box-shadow:
+        0 0 30px rgba(98,255,191,0.18),
+        0 0 90px rgba(78,203,255,0.18),
+        inset 0 0 24px rgba(255,255,255,0.18);
+      animation: pulse 4.6s ease-in-out infinite;
+    }
+
+    .ring {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.12);
+      transform: translate(-50%, -50%);
+    }
+
+    .ring.r1 { width: 280px; height: 280px; animation: spin 18s linear infinite; }
+    .ring.r2 { width: 340px; height: 340px; animation: spinReverse 24s linear infinite; }
+    .ring.r3 { width: 420px; height: 420px; animation: spin 30s linear infinite; }
+
+    .thread {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: 420px;
+      height: 420px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1px dashed rgba(98, 255, 191, 0.1);
+      animation: drift 8s ease-in-out infinite;
+    }
+
+    .thread::before,
+    .thread::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green), var(--blue), var(--purple));
+      box-shadow: 0 0 20px rgba(78,203,255,0.35);
+    }
+
+    .thread::before {
+      width: 10px;
+      height: 10px;
+      top: 18px;
+      left: 58px;
+    }
+
+    .thread::after {
+      width: 10px;
+      height: 10px;
+      right: 40px;
+      bottom: 88px;
+    }
+
+    .floating-card {
+      position: absolute;
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(8, 12, 25, 0.72);
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      backdrop-filter: blur(12px);
+      max-width: 220px;
+    }
+
+    .floating-card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+
+    .floating-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .floating-card.top {
+      top: 28px;
+      left: 24px;
+    }
+
+    .floating-card.bottom {
+      right: 24px;
+      bottom: 28px;
+    }
+
+    section {
+      padding: 46px 0;
+    }
+
+    .section-header {
+      max-width: 760px;
+      margin-bottom: 26px;
+    }
+
+    .section-header h2 {
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      line-height: 1.04;
+      margin: 0 0 14px;
+      letter-spacing: -0.04em;
+    }
+
+    .section-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+    }
+
+    .grid-3,
+    .grid-2 {
+      display: grid;
+      gap: 20px;
+    }
+
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 1.15rem;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .state-tool {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .state-options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .state-button {
+      background: rgba(255,255,255,0.035);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: left;
+      min-height: 96px;
+    }
+
+    .state-button strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+
+    .state-button span {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.4;
+      display: block;
+    }
+
+    .state-button.active {
+      border-color: rgba(98,255,191,0.5);
+      box-shadow: 0 0 0 1px rgba(98,255,191,0.16), 0 10px 30px rgba(98,255,191,0.08);
+      background: rgba(98,255,191,0.08);
+    }
+
+    .result-box {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        linear-gradient(180deg, rgba(12, 18, 38, 0.95), rgba(9, 13, 28, 0.95));
+      border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 24px;
+      min-height: 360px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-box::before {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      top: -80px;
+      right: -40px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(98,255,191,0.18), transparent 65%);
+      pointer-events: none;
+    }
+
+    .result-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.82rem;
+      margin-bottom: 14px;
+    }
+
+    .result-state {
+      font-size: 2rem;
+      margin: 0 0 10px;
+      letter-spacing: -0.03em;
+    }
+
+    .result-copy {
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 34ch;
+      margin: 0;
+    }
+
+    .signal {
+      margin-top: 24px;
+      width: 100%;
+      height: 120px;
+      border-radius: 20px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.06);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .signal::after {
+      content: "";
+      position: absolute;
+      inset: 50% 0 auto 0;
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .signal-line {
+      position: absolute;
+      inset: 0;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: cover;
+      opacity: 0.92;
+      transition: 0.25s ease;
+    }
+
+    .companion {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .companion-core {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--green), var(--blue), var(--purple));
+      box-shadow: 0 0 18px rgba(98,255,191,0.42);
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+
+    .companion p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .cta {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta .card {
+      padding: 34px;
+      background:
+        radial-gradient(circle at 10% 30%, rgba(98,255,191,0.12), transparent 18%),
+        radial-gradient(circle at 90% 40%, rgba(157,107,255,0.14), transparent 18%),
+        linear-gradient(180deg, rgba(13, 18, 39, 0.94), rgba(9, 12, 26, 0.96));
+    }
+
+    .signup {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .signup input {
+      flex: 1 1 280px;
+      min-width: 0;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      padding: 15px 18px;
+      font: inherit;
+    }
+
+    .signup input::placeholder {
+      color: #8f9bc5;
+    }
+
+    footer {
+      padding: 26px 0 42px;
+      color: #8790af;
+      font-size: 0.95rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 20px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.05); }
+    }
+
+    @keyframes spin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      from { transform: translate(-50%, -50%) rotate(360deg); }
+      to { transform: translate(-50%, -50%) rotate(0deg); }
+    }
+
+    @keyframes drift {
+      0%, 100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+      50% { transform: translate(-50%, -50%) scale(1.03) rotate(8deg); }
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid,
+      .state-tool,
+      .grid-3,
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .visual-panel {
+        min-height: 480px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .hero {
+        padding-top: 56px;
+      }
+
+      .state-options {
+        grid-template-columns: 1fr;
+      }
+
+      .floating-card {
+        position: static;
+        margin: 16px;
+      }
+
+      .visual-panel {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding-bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>Neural Loom</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#what-it-is">What it is</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#states">State Mirror</a>
+        <a href="#vision">Vision</a>
+        <a href="#join" class="button-secondary">Conjure Your Thread</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            Early signal from the Loom
+          </div>
+          <h1>Neural Loom</h1>
+          <p class="hero-subtitle">Evolve your mind. Expand your reality.</p>
+          <p class="hero-copy">
+            Neural Loom is a living system for understanding your inner states, training attention, and guiding personal evolution through interactive feedback, reflection, and adaptive intelligence.
+          </p>
+          <div class="hero-actions">
+            <a href="#join" class="button button-primary">Enter the Loom</a>
+            <a href="#states" class="button button-secondary">Try the State Mirror</a>
+          </div>
+          <div class="hero-notes">
+            <span class="note">Track states</span>
+            <span class="note">Train attention</span>
+            <span class="note">Stabilize higher states</span>
+          </div>
+        </div>
+
+        <div class="visual-panel" aria-hidden="true">
+          <div class="orb"></div>
+          <div class="ring r1"></div>
+          <div class="ring r2"></div>
+          <div class="ring r3"></div>
+          <div class="thread"></div>
+          <div class="floating-card top">
+            <strong>State Signal</strong>
+            <p>From noise to clarity. From reaction to intention.</p>
+          </div>
+          <div class="floating-card bottom">
+            <strong>Companion Layer</strong>
+            <p>An interface that reflects, guides, and evolves with you.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="what-it-is">
+      <div class="container">
+        <div class="section-header">
+          <h2>This is not just a wellness app.</h2>
+          <p>
+            Neural Loom is a bridge between awareness and action. It helps people recognize their inner patterns, interact with them directly, and build the capacity to return to clearer, stronger, more intentional states.
+          </p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <div class="pill">Track</div>
+            <h3>See your state</h3>
+            <p>Make the invisible visible through interaction, reflection, and eventually real-time biofeedback.</p>
+          </article>
+          <article class="card">
+            <div class="pill">Understand</div>
+            <h3>Learn your patterns</h3>
+            <p>Discover how your focus, energy, and inner alignment shift across time, environment, and behavior.</p>
+          </article>
+          <article class="card">
+            <div class="pill">Evolve</div>
+            <h3>Train for higher states</h3>
+            <p>Use guided loops, feedback, and adaptive intelligence to stabilize the states that help you live better.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works">
+      <div class="container">
+        <div class="section-header">
+          <h2>How the Loom begins.</h2>
+          <p>
+            Before sensors. Before deep personalization. Before the full Companion system. The first version starts with a simple principle: interaction reveals state.
+          </p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Interactive reflection</h3>
+            <p>Instead of passive journaling alone, the system invites action. Your choices, timing, consistency, and attention begin to create a signal.</p>
+          </article>
+          <article class="card">
+            <h3>Adaptive interpretation</h3>
+            <p>The system translates that signal into a readable experience: where you are now, where you tend to go, and how to move with more intention.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="states">
+      <div class="container">
+        <div class="section-header">
+          <h2>State Mirror</h2>
+          <p>
+            A simple prototype of how Neural Loom might reflect inner state. Choose the one that feels closest right now. The tone, signal, and guidance respond immediately.
+          </p>
+        </div>
+
+        <div class="state-tool">
+          <div class="card">
+            <h3>Where are you right now?</h3>
+            <p style="color: var(--muted); line-height: 1.7; margin: 8px 0 0;">
+              This is only the beginning. Later, interaction patterns, machine learning, and EEG can deepen the system. For now, this lets the site feel alive and responsive from the first click.
+            </p>
+            <div class="state-options" id="stateOptions">
+              <button class="state-button active" data-state="scattered">
+                <strong>Scattered</strong>
+                <span>Pulled in too many directions. Fragmented attention. Hard to settle.</span>
+              </button>
+              <button class="state-button" data-state="heavy">
+                <strong>Heavy</strong>
+                <span>Low energy. Weighed down. Slower movement and reduced drive.</span>
+              </button>
+              <button class="state-button" data-state="focused">
+                <strong>Focused</strong>
+                <span>Clear and directed. Able to stay with what matters.</span>
+              </button>
+              <button class="state-button" data-state="elevated">
+                <strong>Elevated</strong>
+                <span>Open, inspired, and expanded. Strong energy with wider perspective.</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="result-box" id="resultBox">
+            <div>
+              <div class="result-label">Current reflection</div>
+              <h3 class="result-state" id="resultState">Scattered</h3>
+              <p class="result-copy" id="resultCopy">
+                Your signal feels fragmented. Start smaller. Narrow the field. Return to one next right action.
+              </p>
+              <div class="signal">
+                <div class="signal-line" id="signalLine"></div>
+              </div>
+            </div>
+
+            <div class="companion">
+              <span class="companion-core"></span>
+              <p id="companionText">
+                You do not need to conquer everything at once. Choose one thread. Follow it with intention.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vision">
+      <div class="container">
+        <div class="section-header">
+          <h2>The long vision.</h2>
+          <p>
+            Neural Loom grows from a beautiful homepage into an evolving system: a Companion that learns you, interactive state training, deeper pattern recognition, and eventually real-time adaptation through EEG and environmental feedback.
+          </p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Companion intelligence</h3>
+            <p>A guiding interface that reflects your patterns, speaks to your growth, and helps you move with intention.</p>
+          </article>
+          <article class="card">
+            <h3>State training</h3>
+            <p>Interactive challenges and rituals that strengthen focus, regulation, awareness, and internal control.</p>
+          </article>
+          <article class="card">
+            <h3>The Loomverse</h3>
+            <p>A future world of threads, resonance, maps of consciousness, and evolving spaces users can enter and shape.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="join" class="cta">
+      <div class="container">
+        <div class="card">
+          <div class="section-header" style="margin-bottom: 0; max-width: 760px;">
+            <h2>Conjure your thread.</h2>
+            <p>
+              This is the earliest form of Neural Loom. If the signal resonates, be first to step inside and follow the evolution as the system grows.
+            </p>
+          </div>
+          <form class="signup" onsubmit="event.preventDefault(); alert('This can later be connected to an email service like ConvertKit, Mailchimp, or Formspree.');">
+            <input type="email" placeholder="Enter your email" aria-label="Email address" />
+            <button class="button button-primary" type="submit">Join early access</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>Neural Loom — early signal, living vision.</div>
+      <div>Built for growth, awareness, and evolution.</div>
+    </div>
+  </footer>
+
+  <script>
+    const stateData = {
+      scattered: {
+        title: 'Scattered',
+        copy: 'Your signal feels fragmented. Start smaller. Narrow the field. Return to one next right action.',
+        companion: 'You do not need to conquer everything at once. Choose one thread. Follow it with intention.',
+        gradient: 'linear-gradient(90deg, transparent 0%, rgba(78,203,255,0.18) 12%, rgba(157,107,255,0.75) 28%, rgba(78,203,255,0.14) 42%, rgba(157,107,255,0.72) 58%, rgba(78,203,255,0.18) 72%, transparent 100%)',
+        clip: 'polygon(0 62%, 8% 20%, 16% 74%, 26% 34%, 36% 84%, 48% 24%, 58% 70%, 68% 40%, 78% 76%, 88% 26%, 100% 60%, 100% 64%, 0 64%)'
+      },
+      heavy: {
+        title: 'Heavy',
+        copy: 'Your signal is slower and weighted. Do not force intensity. Create lift through gentle movement and breath.',
+        companion: 'You are not failing because your energy is low. Start with warmth, depth, and one small act of momentum.',
+        gradient: 'linear-gradient(90deg, transparent 0%, rgba(98,255,191,0.14) 12%, rgba(78,203,255,0.45) 30%, rgba(98,255,191,0.14) 48%, rgba(78,203,255,0.48) 72%, transparent 100%)',
+        clip: 'polygon(0 56%, 10% 54%, 20% 58%, 30% 57%, 40% 60%, 50% 58%, 60% 62%, 70% 60%, 80% 63%, 90% 61%, 100% 64%, 100% 66%, 0 66%)'
+      },
+      focused: {
+        title: 'Focused',
+        copy: 'Your signal is coherent and directed. Protect it. This is where momentum becomes meaningful.',
+        companion: 'Stay with what is working. Simplicity is power when your attention is aligned.',
+        gradient: 'linear-gradient(90deg, transparent 0%, rgba(98,255,191,0.25) 18%, rgba(78,203,255,0.82) 50%, rgba(98,255,191,0.25) 82%, transparent 100%)',
+        clip: 'polygon(0 50%, 10% 48%, 20% 52%, 30% 49%, 40% 51%, 50% 50%, 60% 49%, 70% 51%, 80% 48%, 90% 50%, 100% 49%, 100% 53%, 0 53%)'
+      },
+      elevated: {
+        title: 'Elevated',
+        copy: 'Your signal is wide and expansive. This is a strong state for vision, creativity, and deeper connection.',
+        companion: 'Let this state open you, but anchor it in action. Expansion becomes real when it enters form.',
+        gradient: 'linear-gradient(90deg, transparent 0%, rgba(157,107,255,0.25) 12%, rgba(98,255,191,0.52) 32%, rgba(255,255,255,0.95) 50%, rgba(78,203,255,0.55) 68%, rgba(157,107,255,0.25) 88%, transparent 100%)',
+        clip: 'polygon(0 62%, 8% 58%, 16% 42%, 26% 50%, 36% 28%, 48% 48%, 60% 18%, 72% 44%, 84% 36%, 92% 56%, 100% 52%, 100% 56%, 0 56%)'
+      }
+    };
+
+    const buttons = document.querySelectorAll('.state-button');
+    const resultState = document.getElementById('resultState');
+    const resultCopy = document.getElementById('resultCopy');
+    const companionText = document.getElementById('companionText');
+    const signalLine = document.getElementById('signalLine');
+
+    function setState(stateKey) {
+      const state = stateData[stateKey];
+      resultState.textContent = state.title;
+      resultCopy.textContent = state.copy;
+      companionText.textContent = state.companion;
+      signalLine.style.background = state.gradient;
+      signalLine.style.clipPath = state.clip;
+
+      buttons.forEach((button) => {
+        button.classList.toggle('active', button.dataset.state === stateKey);
+      });
+    }
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => setState(button.dataset.state));
+    });
+
+    setState('scattered');
+  </script>
+</body>
+</html>
